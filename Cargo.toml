@@ -1,0 +1,37 @@
+[package]
+name = "picasso-rs"
+version = "0.1.0"
+edition = "2024"
+description = "Ultra-fast offline photo browser & viewer inspired by Google Picasa 3, written in pure Rust"
+
+[[bin]]
+name = "picasso-rs"
+path = "src/main.rs"
+
+[[bin]]
+name = "picasso-viewer"
+path = "src/bin/picasso_viewer.rs"
+
+[dependencies]
+eframe = "0.37.0"
+image = { version = "0.25.10", default-features = false, features = ["png", "webp", "gif", "bmp", "tiff"] }
+zune-jpeg = "0.5"
+jpeg-decoder = "0.3"
+fast_image_resize = "6.1.0"
+kamadak-exif = "0.6.2"
+rayon = "1.12.0"
+crossbeam-channel = "0.5.17"
+lru = "0.19.0"
+redb = "4.6.0"
+notify = "8.2.0"
+rfd = "0.18.0"
+dirs = "7.0.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
