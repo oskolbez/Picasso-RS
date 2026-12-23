@@ -551,11 +551,44 @@ pub fn apply_view_controls(
         ctx.request_repaint();
     }
 
-    // Mouse wheel zoom with detents at fit_scale and 100%.
-    let scroll_delta = ctx.input(|i| i.smooth_scroll_delta.y);
-    if scroll_delta.abs() > 0.1 {
+    // Mouse wheel: Ctrl+wheel pans vertically (read from raw MouseWheel events
+    // because egui diverts Ctrl+wheel out of smooth_scroll_delta into zoom_delta);
+    // plain wheel zooms anchored at cursor.
+    let (scroll_delta, ctrl_scroll_delta) = ctx.input(|i| {
+        let mut plain = i.smooth_scroll_delta.y;
+        let mut ctrl = 0.0_f32;
+        if i.modifiers.ctrl {
+            plain = 0.0;
+            for ev in &i.events {
+                if let egui::Event::MouseWheel { unit, delta, .. } = ev {
+                    let mult = match unit {
+                        egui::MouseWheelUnit::Point => 1.0,
+                        egui::MouseWheelUnit::Line => 48.0,
+                        egui::MouseWheelUnit::Page => 300.0,
+                    };
+                    ctrl += delta.y * mult;
+                }
+            }
+        }
+        (plain, ctrl)
+    });
+    if ctrl_scroll_delta.abs() > 0.1 {
+        view.fit_mode = false;
+        view.pan.y += ctrl_scroll_delta;
+    } else if scroll_delta.abs() > 0.1 {
+        let old_zoom = if view.fit_mode { 1.0 } else { view.zoom };
+        let old_pan = view.pan;
+        let cursor = ctx.input(|i| i.pointer.hover_pos());
         let factor = (1.0 + scroll_delta * 0.0025).clamp(0.75, 1.35);
         view.apply_zoom_step(factor, fit_scale, keys.now, true);
+        let new_zoom = if view.fit_mode { 1.0 } else { view.zoom };
+        if (new_zoom - old_zoom).abs() > 1e-6 {
+            if let Some(pos) = cursor.filter(|p| geom.screen_rect.contains(*p)) {
+                let c_off = pos - geom.view_center;
+                let ratio = new_zoom / old_zoom;
+                view.pan = c_off - (c_off - old_pan) * ratio;
+            }
+        }
     }
 
     if canvas_resp.double_clicked() {

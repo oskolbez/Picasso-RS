@@ -1,6 +1,6 @@
 [package]
 name = "picasso-rs"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Ultra-fast offline photo browser & viewer inspired by Google Picasa 3, written in pure Rust"
 

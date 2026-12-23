@@ -184,6 +184,11 @@ fn find_ffmpeg() -> Option<PathBuf> {
 fn decode_with_ffmpeg(bytes: &[u8], orient: u16) -> Option<(u32, u32, Vec<u8>)> {
     let ffmpeg = find_ffmpeg()?;
     let mut cmd = Command::new(ffmpeg);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
     cmd.arg("-nostdin").arg("-v").arg("error");
     if (2..=8).contains(&orient) {
         cmd.arg("-noautorotate");

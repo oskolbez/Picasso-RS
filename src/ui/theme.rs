@@ -144,10 +144,10 @@ impl ViewerZoomState {
         }
 
         let old_zoom = if self.fit_mode { 1.0 } else { self.zoom };
-        let new_zoom = (old_zoom * factor).clamp(0.05, 20.0);
-
         let z_fit = 1.0_f32;
-        let z_100 = (1.0 / fit_scale.max(0.01)).clamp(0.05, 20.0);
+        let z_100 = (1.0 / fit_scale.max(0.001)).max(0.05);
+        let max_zoom = (z_100 * 4.0).max(20.0);
+        let new_zoom = (old_zoom * factor).clamp(0.05, max_zoom);
         let anchors = [z_fit, z_100];
         let eps = 0.002_f32;
 
@@ -160,9 +160,6 @@ impl ViewerZoomState {
             if let Some(target) = hit {
                 self.zoom = target;
                 self.fit_mode = (target - z_fit).abs() < 1e-4;
-                if self.fit_mode {
-                    self.pan = egui::Vec2::ZERO;
-                }
                 self.detent_lock_until = now + 0.25;
                 self.detent_dir = 1;
                 return;
@@ -176,9 +173,6 @@ impl ViewerZoomState {
             if let Some(target) = hit {
                 self.zoom = target;
                 self.fit_mode = (target - z_fit).abs() < 1e-4;
-                if self.fit_mode {
-                    self.pan = egui::Vec2::ZERO;
-                }
                 self.detent_lock_until = now + 0.25;
                 self.detent_dir = -1;
                 return;
